@@ -12,6 +12,7 @@ I recommend you `git switch` to the particular branch alongside a notebook:
 + `git switch html+css`: "[Introduction to HTML an CSS](https://hwrberlin.github.io/fswd/html-css.html)"
 + `git switch ui`: "[User interfaces with WTForms and Bootstrap](https://hwrberlin.github.io/fswd/user-interfaces.html)"
 + `git switch sqlalchemy`: "[Relational databases with Flask-SQLAlchemy](https://hwrberlin.github.io/fswd/sqlalchemy.html)"
++ `git switch api`: "[Designing Robust REST APIs for Web Apps](https://hwrberlin.github.io/fswd/api.html)"
 
 > After cloning this repo, you can apply (and commit) your own local changes. When you `git switch` to another branch, these previous changes will stay on the branch where you made them. You don't have the rights to `git push` local commits to the remote repo - any change you introduce will stay local on your machine.
 >
@@ -66,3 +67,9 @@ Press CTRL+C to quit
 **Step 5:** Visit [http://127.0.0.1:5000/](http://127.0.0.1:5000/) to view the app's landing page
 
 **Optional Step 6** *(only if you want to reset the database content)*: Visit [http://127.0.0.1:5000/insert/sample](http://127.0.0.1:5000/insert/sample) to populate the app's database with some sample data.
+
+**Optional Step 7** *(only applicable on `api` branch)*: To interact with the API supply a valid bearer token, e.g., via `curl`:
+
+```bash
+curl -i http://localhost:5000/api/todos/ -H 'Authorization: Bearer my-secret-token'
+```
