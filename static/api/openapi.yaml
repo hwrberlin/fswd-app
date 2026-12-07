@@ -1,0 +1,295 @@
+openapi: 3.2.0
+info:
+  title: Todo API
+  version: 1.0.0
+security:
+  - bearerAuth: []
+servers:
+  - url: /api
+paths:
+  /todos/:
+    get:
+      summary: List todos
+      operationId: listTodos
+      parameters:
+        - $ref: '#/components/parameters/Complete'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A paginated list of todos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      summary: Create todo
+      operationId: createTodo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoCreateRequest'
+      responses:
+        '201':
+          description: Todo created.
+          headers:
+            Location:
+              required: true
+              description: URI of the created todo.
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+  /todos/{todoId}:
+    parameters:
+      - name: todoId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      summary: Get todo
+      operationId: getTodo
+      responses:
+        '200':
+          description: Todo details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /lists/:
+    get:
+      summary: List todo lists
+      operationId: listLists
+      responses:
+        '200':
+          description: A list of todo lists.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/List'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /lists/{listId}:
+    parameters:
+      - $ref: '#/components/parameters/ListId'
+    get:
+      summary: Get todo list
+      operationId: getList
+      responses:
+        '200':
+          description: Todo list details, including a link to its todos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDetails'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /lists/{listId}/todos/:
+    parameters:
+      - $ref: '#/components/parameters/ListId'
+    get:
+      summary: List todos in a todo list
+      operationId: listTodosForList
+      parameters:
+        - $ref: '#/components/parameters/Complete'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A paginated list of todos in the specified list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    ListId:
+      name: listId
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    Complete:
+      name: complete
+      in: query
+      description: Omit to return both completed and incomplete todos.
+      schema:
+        type: boolean
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 5
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque continuation token obtained from a pagination link.
+      schema:
+        type: string
+        minLength: 1
+  responses:
+    BadRequest:
+      description: The request is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing or invalid bearer token.
+      headers:
+        WWW-Authenticate:
+          required: true
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnsupportedMediaType:
+      description: Unsupported request content type.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    Todo:
+      type: object
+      required: [id, description, complete]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          readOnly: true
+        description:
+          type: string
+          minLength: 1
+        complete:
+          type: boolean
+    List:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          readOnly: true
+        name:
+          type: string
+          minLength: 1
+    ListDetails:
+      allOf:
+        - $ref: '#/components/schemas/List'
+        - type: object
+          required: [todos]
+          properties:
+            todos:
+              type: string
+              format: uri-reference
+              description: URI of the collection of todos in this list.
+    TodoCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [description]
+      properties:
+        description:
+          type: string
+          minLength: 1
+        complete:
+          type: boolean
+          default: false
+    TodoPage:
+      allOf:
+        - $ref: '#/components/schemas/PageLinks'
+        - type: object
+          required: [query, items]
+          properties:
+            query:
+              $ref: '#/components/schemas/TodoQuery'
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Todo'
+    TodoQuery:
+      type: object
+      required: [complete, limit]
+      properties:
+        complete:
+          type: [boolean, 'null']
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 50
+    PageLinks:
+      type: object
+      required: [self, prev, next]
+      properties:
+        self:
+          type: string
+          format: uri-reference
+        prev:
+          type: [string, 'null']
+          format: uri-reference
+          description: Previous page, or null if unavailable.
+        next:
+          type: [string, 'null']
+          format: uri-reference
+          description: Next page, or null if unavailable.
+    ErrorResponse:
+      type: object
+      required: [title, status]
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
