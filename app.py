@@ -131,8 +131,27 @@ def api_error(title, status, detail, headers=None):
     }, status, headers or {}
 
 
+app.config.from_mapping(TODO_API_TOKEN='my-secret-token')
+
+from functools import wraps
+from hmac import compare_digest
+
+def auth_required(func):
+   @wraps(func)
+   def wrapper(*args, **kwargs):
+       scheme, _, token = request.headers.get('Authorization', '').partition(' ')
+       if (scheme.lower() != 'bearer' or not token or
+                not compare_digest(token.encode(), app.config['TODO_API_TOKEN'].encode())):
+           return api_error(
+               'Unauthorized', 401, 'Missing or invalid bearer token',
+               {'WWW-Authenticate': 'Bearer realm="todo-api"'},
+            )
+       return func(*args, **kwargs)
+   return wrapper
+
 
 @app.route('/api/todos/', methods=['POST'])
+@auth_required
 @openapi_validated  # (1.)
 def create_todo():
     data = request.openapi.body  # (2.)
@@ -148,6 +167,7 @@ def create_todo():
     }
 
 @app.route('/api/todos/<int:todoId>')  # (5.)
+@auth_required
 @openapi_validated
 def get_todo(todoId):
     todo = db.session.get(Todo, todoId)
@@ -217,6 +237,7 @@ def todo_page(stmt, endpoint):
     }
 
 @app.route('/api/todos/')
+@auth_required
 @openapi_validated
 def list_todos():
     return todo_page(db.select(Todo), 'list_todos')
